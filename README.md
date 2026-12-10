@@ -1,59 +1,127 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tugas 1 & 2 Pemrograman Web Service
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
 
-## About Laravel
+- **Nama:** (ASTRIAWAN)
+- **NIM:** 24010110075
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Perhitungan Nomor Provinsi
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+Nomor provinsi = (dua digit terakhir NIM mod 38) + 1
+NIM 24010110075 -> 75 mod 38 = 37 -> 37 + 1 = 38
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Nomor 38 adalah **Papua Barat Daya** (kode Kemendagri 96). Kode singkatan di seeder: `PBD`.
 
-## Contributing
+## Cara Menjalankan
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+1. Nyalakan MySQL di XAMPP.
+2. Jalankan perintah berikut:
 
-## Code of Conduct
+```
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+3. Atur database di `.env`:
 
-## Security Vulnerabilities
+```
+DB_CONNECTION=mariadb
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=webservice-laravel
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+4. Buat tabel dan isi data awal, lalu jalankan server:
 
-## License
+```
+php artisan migrate:fresh --seed
+php artisan serve
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-\
+API berjalan di `http://127.0.0.1:8000`. Semua request memakai header `Accept: application/json`.
+
+## Data Seeder
+
+| Tabel | Isi |
+|---|---|
+| provinces | NTB, NTT, dan Papua Barat Daya (PBD) |
+| cities | 4 kota/kabupaten milik Papua Barat Daya: 96.71 Kota Sorong, 96.01 Kabupaten Sorong, 96.02 Kabupaten Sorong Selatan, 96.03 Kabupaten Raja Ampat |
+| districts | 2 kecamatan untuk setiap kota (total 8) |
+
+Seeder berjalan berurutan dari induk ke anak lewat `DatabaseSeeder`: `ProvinceSeeder`, `CitySeeder`, `DistrictSeeder`.
+
+## Endpoint Province
+
+| Method | URL | Keterangan | Status |
+|---|---|---|---|
+| GET | /api/provinces | Daftar provinsi, paginasi 10 per halaman | 200 |
+| GET | /api/provinces/{province} | Detail provinsi | 200 / 404 |
+| POST | /api/provinces | Tambah provinsi | 201 / 422 |
+| PUT / PATCH | /api/provinces/{province} | Ubah provinsi | 200 / 422 |
+| DELETE | /api/provinces/{province} | Hapus provinsi (soft delete). Ditolak jika masih punya kota | 204 / 409 |
+
+## Endpoint City
+
+| Method | URL | Keterangan | Status |
+|---|---|---|---|
+| GET | /api/cities | Daftar kota, paginasi 10 per halaman, urut berdasarkan `code` | 200 |
+| GET | /api/provinces/{province}/cities | Daftar kota di satu provinsi, paginasi dan urutan sama | 200 / 404 |
+| GET | /api/cities/{city} | Detail kota beserta data induknya (`province`) | 200 / 404 |
+| POST | /api/cities | Tambah kota | 201 / 422 |
+| PUT / PATCH | /api/cities/{city} | PUT wajib lengkap, PATCH boleh sebagian | 200 / 422 |
+| DELETE | /api/cities/{city} | Hapus kota (soft delete). Ditolak jika masih punya kecamatan | 204 / 409 |
+
+Validasi City (422 jika gagal):
+
+| Field | Aturan |
+|---|---|
+| province_id | wajib, integer, harus ada di tabel `provinces` dan belum dihapus |
+| code | wajib, string, maks 10, tidak boleh kembar (kode milik sendiri boleh dikirim ulang saat mengubah data) |
+| name | wajib, string, maks 100 |
+
+## Endpoint District
+
+| Method | URL | Keterangan | Status |
+|---|---|---|---|
+| GET | /api/districts | Daftar kecamatan, paginasi 10 per halaman, urut berdasarkan `code` | 200 |
+| GET | /api/cities/{city}/districts | Daftar kecamatan di satu kota, paginasi dan urutan sama | 200 / 404 |
+| GET | /api/districts/{district} | Detail kecamatan beserta data induknya (`city`) | 200 / 404 |
+| POST | /api/districts | Tambah kecamatan | 201 / 422 |
+| PUT / PATCH | /api/districts/{district} | PUT wajib lengkap, PATCH boleh sebagian | 200 / 422 |
+| DELETE | /api/districts/{district} | Hapus kecamatan (soft delete) | 204 |
+
+Validasi District (422 jika gagal):
+
+| Field | Aturan |
+|---|---|
+| city_id | wajib, integer, harus ada di tabel `cities` dan belum dihapus |
+| code | wajib, string, maks 10, tidak boleh kembar (kode milik sendiri boleh dikirim ulang saat mengubah data) |
+| name | wajib, string, maks 100 |
+
+## Aturan Penghapusan (409)
+
+| Request | Kondisi | Respons |
+|---|---|---|
+| DELETE /api/provinces/{province} | Provinsi masih punya kota | `{ "message": "Province still has cities." }` |
+| DELETE /api/cities/{city} | Kota masih punya kecamatan | `{ "message": "City still has districts." }` |
+
+## Format Respons Error
+
+| Kondisi | Status | Respons |
+|---|---|---|
+| ID tidak ditemukan | 404 | `{ "message": "Data not found." }` |
+| URL tidak ditemukan | 404 | `{ "message": "Endpoint not found." }` |
+| Method tidak didukung | 405 | `{ "message": "The POST method is not supported..." }` |
+| Validasi gagal | 422 | `{ "message": "...", "errors": { ... } }` |
+
+## Struktur Tabel
+
+| Tabel | Kolom |
+|---|---|
+| provinces | id, code (unik, maks 10), name (maks 50), timestamps, deleted_at |
+| cities | id, province_id (FK), code (unik, maks 10), name (maks 100), timestamps, deleted_at |
+| districts | id, city_id (FK), code (unik, maks 10), name (maks 100), timestamps, deleted_at |
