@@ -39,7 +39,7 @@ class CityController extends Controller
         return new CityResource($city->load('province'));
     }
 
-     public function destroy(City $city)
+    public function destroy(City $city)
     {
         if ($city->districts()->exists()) {
             return response()->json(['message' => 'City still has districts.'], 409);
@@ -48,5 +48,20 @@ class CityController extends Controller
         $city->delete();
 
         return response()->noContent();
+    }
+
+    public function restore(int $id)
+    {
+        // 404 jika id tidak ada atau datanya tidak sedang terhapus
+        $city = City::onlyTrashed()->findOrFail($id);
+
+        // Relasi mengabaikan data terhapus, jadi null berarti provinsinya terhapus
+        if (! $city->province) {
+            return response()->json(['message' => 'Province is deleted.'], 409);
+        }
+
+        $city->restore();
+
+        return new CityResource($city->load('province'));
     }
 }
